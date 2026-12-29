@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f0e6">
+<title>Typed Plans, Lightweight Judges</title>
+<meta name="claude:search" content="A research project page for a paper on tool-calling AI agents. Editorial academic design on warm cream paper, with serif type, numbered § sections, a row of key numbers, an architecture diagram, numbered figures with italic captions, booktabs-style results tables, interactive charts in blue and terracotta, an example plan in three formats, and a copyable BibTeX citation.">
+<meta name="description" content="A 4B planner writes typed plans, a lightweight verifier screens them, and a 27B model runs only when flagged: 9.5x fewer reviewer calls on BFCL Non-Live.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+ --bg:#f5f0e6;--paper:#fbf8f2;--ink:#1f1c18;--body:#34302a;--muted:#6f685d;--rule:#d8cfbf;--rule2:#e6dfd1;--panel:#efe8da;
+ --acc:#8a2c26;--s1:#2a64b8;--s2:#c8602e;--g1:#d2c8b5;--g2:#a69c8b;--tint:#e6edf7;--warm:#f8ebe1;--s1soft:#dfe8f5}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--body);font:18px/1.62 "Source Serif 4",Georgia,serif;font-optical-sizing:auto;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.sans,nav,.meta,.links,.kn .c,figcaption,table,.chart,.legend,.pn,.tabs,.note,.small,details,footer,.lbl,.copy,.chips,.stackbar,.aff{font-family:"IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3,.disp{font-family:Fraunces,"Iowan Old Style",Georgia,serif;color:var(--ink);margin:0;font-weight:500;letter-spacing:-.015em;font-optical-sizing:auto}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.32;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+nav,header,section,footer,.teaser{position:relative;z-index:1}
+p{margin:0 0 16px;max-width:68ch}
+a{color:var(--acc);text-decoration-thickness:1px;text-underline-offset:3px}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13.5px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;gap:24px;align-items:center;height:54px;overflow-x:auto;white-space:nowrap}
+nav b{font-family:Fraunces,serif;font-weight:600;font-size:17px;color:var(--ink);margin-right:auto}
+nav a{color:var(--body);text-decoration:none;font:400 12px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;padding:4px 0;border-bottom:1.5px solid transparent}nav a.on{border-bottom-color:var(--acc)}
+nav a:hover{color:var(--ink)}
+nav b,nav a{flex-shrink:0}nav a.paper{color:var(--ink);border:1px solid var(--ink);border-radius:2px;padding:5px 11px}
+@media(max-width:900px){nav{position:static}}
+
+/* hero */
+.hero{padding:64px 0 48px}.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:start}@media(max-width:920px){.hgrid{grid-template-columns:minmax(0,1fr);gap:40px}}
+.meta{font:400 12px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:22px}.meta b{color:var(--acc);font-weight:400}
+.hero h1{font-size:clamp(42px,5.6vw,62px);line-height:1.02;letter-spacing:-.025em;max-width:14ch}
+.hero .sub{font-family:Fraunces,serif;font-style:italic;font-weight:300;font-size:clamp(22px,2.6vw,30px);color:#48443c;margin:12px 0 28px;max-width:30ch;line-height:1.2}
+.authors{font-size:17.5px;color:var(--ink);margin:0;max-width:none}.authors span{white-space:nowrap}.authors span{text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px}.authors sup{font-size:.6em;color:var(--acc)}
+.aff{font-family:"Source Serif 4",serif!important;font-size:15px;color:var(--muted);margin:8px 0 26px;max-width:none}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a,.links span{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid var(--ink);border-radius:2px;color:var(--ink);text-decoration:none;font:400 12px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;background:transparent;transition:background .15s,color .15s}
+.links a:hover{background:var(--ink);color:var(--bg)}
+.links a.pri{background:var(--ink);color:var(--bg)}.links a.pri:hover{background:var(--acc);border-color:var(--acc)}
+.links .off{border-color:var(--rule);color:var(--muted);cursor:default}
+.links svg{width:14px;height:14px;fill:currentColor}
+
+/* teaser figure */
+.teaser{padding-top:8px}
+.arch{background:var(--paper);border:1px solid var(--rule);padding:22px 16px 10px}
+.arch svg{display:block;width:100%;min-width:860px;height:auto}
+.arch text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink)}
+.arch .m{fill:var(--muted)}.arch .mono{font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.arch .box{fill:#fffdf9;stroke:#cfc5b3;stroke-width:1.1}
+.arch .plan{fill:#fffdf9;stroke:var(--s1);stroke-width:1.4}
+.arch .jev{fill:var(--s1)}.arch .jevt{fill:#fff;font-weight:600}
+.arch .big{fill:#fffdf9;stroke:var(--s2);stroke-width:1.4}
+.arch .band{fill:var(--warm)}
+.arch .wv{fill:var(--tint);stroke:var(--s1);stroke-width:1}
+.arch .ln{stroke:#5a5348;stroke-width:1.2;fill:none}
+.arch .ln.f{stroke:var(--s2);stroke-dasharray:5 4}
+.arch .ah{fill:#5a5348}.arch .ahf{fill:var(--s2)}
+.arch .dz{fill:var(--s2);font-weight:600}
+.arch rect[rx]{rx:6}
+
+/* figures & captions */
+figure{margin:36px 0 0}
+.flabel{font:400 11.5px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink);padding-bottom:8px;margin-bottom:16px}.flabel b{color:var(--acc);font-weight:400;margin-right:12px}
+figcaption{font-family:"Source Serif 4",serif!important;font-size:15px;line-height:1.5;color:#48443c;margin-top:14px;max-width:78ch}
+figcaption b{color:var(--ink);font-weight:600;font-style:normal}figcaption i{font-family:"Source Serif 4",serif;font-size:16px}
+figcaption .t{color:var(--ink);font-weight:500}
+
+/* key numbers */
+.kn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);margin:56px 0 0}
+.kn div{padding:24px 22px 26px;border-left:1px solid var(--rule)}.kn div:first-child{border-left:0;padding-left:0}
+.kn .n{font-family:Fraunces,serif;font-size:clamp(36px,4vw,46px);line-height:1;color:var(--ink);font-weight:400;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.kn .n em{font-style:normal;color:var(--acc)}.kn .n small{font-size:.38em;color:var(--muted);letter-spacing:0;margin-left:4px}
+.kn .c{display:block;font:15.5px/1.45 "Source Serif 4",serif;color:#48443c;margin-top:14px}
+@media(max-width:860px){.kn{grid-template-columns:repeat(2,minmax(0,1fr))}.kn div:nth-child(3){border-left:0;padding-left:0}.kn div:nth-child(n+3){border-top:1px solid var(--rule)}}
+@media(max-width:480px){.kn{grid-template-columns:minmax(0,1fr)}.kn div{border-left:0;padding-left:0}.kn div+div{border-top:1px solid var(--rule)}}
+
+/* sections */
+section{padding:72px 0 8px}
+.sh{margin-bottom:24px}
+.sh .no{display:flex;align-items:center;gap:14px;font:400 12px "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--acc);margin-bottom:14px}.sh .no::after{content:"";flex:1;height:1px;background:var(--rule)}
+.sh h2{font-size:clamp(30px,3.4vw,36px);line-height:1.1}
+.body p:not(.small):not(.note){max-width:40rem}
+h3{font-size:23px;margin:44px 0 12px}
+h3 .num{font:400 13px "IBM Plex Mono",monospace;color:var(--acc);margin-right:12px;vertical-align:2px}
+.lede{font-size:19px;color:var(--ink);line-height:1.55}
+
+/* tables: booktabs */
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;vertical-align:top}
+thead tr:first-child th{border-top:1.5px solid var(--ink)}
+thead tr:last-child th{border-bottom:1px solid var(--ink);font-weight:600;color:var(--ink);font-size:13.5px}
+tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+tbody td{border-bottom:1px solid var(--rule2)}
+th.grp{text-align:center!important;font:400 11.5px "IBM Plex Mono",monospace;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;padding-bottom:4px}
+th.grp span{display:block;border-bottom:1px solid var(--rule);padding-bottom:5px}
+td code{background:var(--panel);padding:1px 6px;border-radius:3px;font-size:13px}
+.tbl td,.tbl th{text-align:right}.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl tr.us td{background:color-mix(in srgb,var(--s1) 5%,var(--paper))}
+.tbl tr.us td:first-child{font-weight:600;color:var(--ink)}
+.tbl td.best{font-weight:700;color:var(--ink)}
+.tbl td.best::after{content:"";display:block;height:1.5px;background:var(--acc);margin-top:1px}
+.tbl tr.sep td{border-top:1px solid var(--ink)}
+.small{font-size:13.5px;color:var(--muted)}
+.rv{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
+/* hero demo card */
+.demo{background:var(--paper);border:1px solid var(--rule);border-top:2px solid var(--ink);padding:20px 22px 22px;margin-top:6px}
+.demo h4{font-family:Fraunces,serif;font-weight:500;font-size:19px;margin:0 0 4px;color:var(--ink)}
+.demo .u{font-size:14px;color:var(--muted);margin:0 0 14px;font-family:"Source Serif 4",serif}
+.dsteps{border-top:1px solid var(--ink);margin:0;padding:0;list-style:none;font:13px/1.5 "IBM Plex Mono",monospace}
+.dsteps li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule2);align-items:center;color:var(--ink);transition:background .25s}
+.dsteps li .id{color:var(--muted)}.dsteps .ref{color:var(--s1)}.dsteps .dz{color:var(--s2)}
+.dsteps li.bad{background:var(--warm)}
+.dsteps .tg{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.dsteps li.bad .tg{border-color:var(--s2);color:var(--s2)}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin-top:16px;align-items:baseline}
+.verdict .k{font:400 11.5px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.verdict .v{font-size:15.5px;color:var(--ink)}
+.verdict .v b{font-family:Fraunces,serif;font-weight:500;font-size:22px;margin-right:6px}
+.demo .tabs{margin-top:16px}
+.demo .fine{font-size:12.5px;color:var(--muted);margin:12px 0 0;font-family:"IBM Plex Sans",sans-serif}
+
+/* method */
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;margin-top:8px}
+@media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr);gap:8px}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:2px;background:var(--paper);color:var(--body);font-size:13.5px}
+.tabs button:hover{border-color:var(--ink)}.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.codebox{background:var(--paper);border:1px solid var(--rule);margin-top:10px;padding:18px 20px;min-height:268px}
+.codebox pre{margin:0;font-size:12.5px;line-height:1.65;white-space:pre;color:var(--ink)}
+.note{font-size:14.5px;color:var(--muted);margin-top:12px;line-height:1.55}.note b{color:var(--ink);font-weight:600}
+.steps{counter-reset:s;padding:0;margin:0;list-style:none}
+.steps li{position:relative;padding-left:40px;margin-bottom:16px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:2px;width:26px;height:26px;border:1px solid var(--ink);border-radius:50%;font:600 13px/24px "IBM Plex Sans",sans-serif;text-align:center;color:var(--ink)}
+.steps b{color:var(--ink);font-weight:600}
+
+/* charts */
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-size:12px;fill:var(--muted)}
+.chart .vl{fill:#48443c;font-weight:500}
+.chart .grid{stroke:var(--rule2)}
+.chart .hit{fill:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin:0 0 8px;color:var(--body)}
+.legend span{display:inline-flex;align-items:center;gap:7px}.legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
+.row2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px;align-items:start}
+@media(max-width:900px){.row2{grid-template-columns:minmax(0,1fr);gap:0}}
+.panels{display:grid;gap:22px}
+.pn{border-top:1px solid var(--rule);padding-top:12px}.panels .pn:first-child{border-top:0;padding-top:0}
+.pn h4{margin:0;font-size:14.5px;font-weight:600;color:var(--ink)}.pn .u{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.hb{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.8em;gap:10px;align-items:center;font-size:13.5px;margin:7px 0}
+.hb .t{height:14px}.hb .f{height:100%;border-radius:0 3px 3px 0}.hb b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;color:var(--ink)}
+details{margin-top:10px;font-size:14px}summary{cursor:pointer;color:var(--acc);font:400 12px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;min-height:32px}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--bg);font:13px/1.45 "IBM Plex Sans",sans-serif;padding:7px 10px;border-radius:3px;opacity:0;transition:opacity .1s;max-width:240px}
+
+/* dataset */
+.stackbar{display:flex;height:30px;gap:2px;margin:20px 0 10px}
+.stackbar div{display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden}
+.stackbar div:first-child{border-radius:3px 0 0 3px}.stackbar div:last-child{border-radius:0 3px 3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chips span{border:1px solid var(--rule);border-radius:2px;background:var(--paper);padding:3px 10px;font-size:13.5px;color:var(--body)}
+
+/* limitations */
+.lim{counter-reset:l;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;padding:0;margin:4px 0 0;list-style:none}
+.lim li{border-top:1px solid var(--rule);padding:16px 0 16px 34px;position:relative;font-size:17px}
+.lim li::before{counter-increment:l;content:"L" counter(l);position:absolute;left:0;top:20px;font:400 12px "IBM Plex Mono",monospace;color:var(--acc)}
+@media(max-width:760px){.lim{grid-template-columns:minmax(0,1fr)}}
+
+/* cite */
+.cite{position:relative}
+.cite pre{background:var(--paper);border:1px solid var(--rule);padding:22px 24px;margin:6px 0 0;line-height:1.6;color:var(--ink)}
+.copy{position:absolute;top:12px;right:12px;min-height:34px;padding:0 12px;border-radius:2px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:400 11.5px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase}
+.copy:hover{background:var(--ink);color:var(--bg)}
+
+footer{margin-top:88px;border-top:1px solid var(--ink);padding:24px 0 56px;color:var(--muted);font:400 12px "IBM Plex Mono",monospace;letter-spacing:.06em}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:600px){body{font-size:17px}table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;background:var(--bg)}.wrap{padding:0 20px}}
+
+/* ===== animation layer ===== */
+@keyframes up{from{opacity:0;transform:translateY(.45em)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes flow{to{stroke-dashoffset:-18}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes ring{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes rowin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.hero h1 .w{display:inline-block;animation:up .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*90ms + 150ms)}
+.hero .meta,.hero .sub,.hero .authors,.hero .aff,.hero .links{animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+.hero .meta{animation-delay:0s}.hero .sub{animation-delay:.55s}.hero .authors{animation-delay:.7s}.hero .aff{animation-delay:.8s}.hero .links{animation-delay:.9s}
+.demo{animation:up 1s cubic-bezier(.2,.7,.2,1) .6s both}
+.links a{transition:background .2s,color .2s,transform .2s}.links a:hover{transform:translateY(-2px)}
+.dsteps li{animation:rowin .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*80ms)}
+.verdict .v{animation:fade .5s ease both;animation-delay:.3s}
+.demo .prog{height:2px;background:var(--rule2);margin-top:14px;overflow:hidden}.demo .prog i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left;transform:scaleX(0)}
+.demo .prog i.run{animation:bar 4s linear forwards}@keyframes bar{to{transform:scaleX(1)}}
+/* diagram */
+.arch .ln.f{animation:flow 1s linear infinite}
+.arch .jev{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-in-out infinite}
+.arch .jring{fill:none;stroke:var(--s1);stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:ring 2.4s ease-out infinite}
+.arch .pkt{fill:var(--s1)}.arch .pkt2{fill:var(--s2)}
+/* charts grow on reveal */
+.chart path.bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0)}
+.rv.in .chart path.bar{animation:grow 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d)}
+.chart .vl{opacity:0}.rv.in .chart .vl{animation:fade .5s ease both;animation-delay:calc(var(--d,0s) + .7s)}
+.chart circle.pt{transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.rv.in .chart circle.pt{animation:pop .7s cubic-bezier(.3,.7,.3,1.2) both;animation-delay:var(--d)}
+.rv .hb .f{transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.2,.7,.2,1)}
+.rv.in .hb .f{transform:none}
+.rv.in .hb:nth-child(4) .f,.rv.in .hb:nth-of-type(2) .f{transition-delay:.15s}
+.stackbar.rv div{transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}.stackbar.rv.in div{transform:none}.stackbar.rv.in div+div{transition-delay:.25s}
+/* section rules draw */
+.sh .no::after{transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.sh.in .no::after{transform:none}
+.sh h2{opacity:0;transform:translateY(12px);transition:opacity .8s ease .15s,transform .8s cubic-bezier(.2,.7,.2,1) .15s}.sh.in h2{opacity:1;transform:none}
+.kn div{opacity:0;transform:translateY(12px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}.kn.in div{opacity:1;transform:none}
+.kn.in div:nth-child(2){transition-delay:.12s}.kn.in div:nth-child(3){transition-delay:.24s}.kn.in div:nth-child(4){transition-delay:.36s}
+.lim li{opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease}.lim.in li{opacity:1;transform:none}
+.lim.in li:nth-child(2){transition-delay:.08s}.lim.in li:nth-child(3){transition-delay:.16s}.lim.in li:nth-child(4){transition-delay:.24s}.lim.in li:nth-child(5){transition-delay:.32s}.lim.in li:nth-child(6){transition-delay:.4s}
+.tbl tbody tr{opacity:0;transition:opacity .5s ease}.tblw.in .tbl tbody tr{opacity:1}
+.tblw.in .tbl tbody tr:nth-child(2){transition-delay:.1s}.tblw.in .tbl tbody tr:nth-child(3){transition-delay:.25s}.tblw.in .tbl tbody tr:nth-child(4){transition-delay:.4s}
+.tbl td.best::after{transform:scaleX(0);transform-origin:left;transition:transform .6s ease .7s}.tblw.in .tbl td.best::after{transform:none}
+nav{transition:box-shadow .3s}nav.sc{box-shadow:0 6px 20px -14px rgba(31,28,24,.5)}
+.codebox pre{animation:fade .4s ease}
+@media (prefers-reduced-motion:reduce){
+ .hero h1 .w,.hero *,.demo,.dsteps li,.verdict .v,.arch *,.chart *,.codebox pre{animation:none!important}
+ .chart path.bar,.chart circle.pt,.rv .hb .f,.stackbar.rv div,.sh .no::after{transform:none!important}
+ .chart .vl,.sh h2,.kn div,.lim li,.tbl tbody tr{opacity:1!important;transform:none!important}
+ .tbl td.best::after{transform:none!important}.arch .pkt,.arch .pkt2,.arch .jring{display:none}}
+
+/* ===== animation layer 2 ===== */
+nav .sp{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:var(--acc);transform-origin:left;transform:scaleX(0)}
+.rv .arch .box,.rv .arch .plan,.rv .arch .big{stroke-dasharray:900;stroke-dashoffset:900;transition:stroke-dashoffset 1.6s cubic-bezier(.4,.1,.2,1)}
+.rv .arch .ln:not(.f){stroke-dasharray:1000;stroke-dashoffset:1000;transition:stroke-dashoffset 1.2s ease .5s}
+.rv.in .arch .box,.rv.in .arch .plan,.rv.in .arch .big,.rv.in .arch .ln:not(.f){stroke-dashoffset:0}
+.rv .arch text,.rv .arch .wv,.rv .arch .band,.rv .arch .ah,.rv .arch .ahf{opacity:0;transition:opacity .8s ease .9s}.rv.in .arch text,.rv.in .arch .wv,.rv.in .arch .band,.rv.in .arch .ah,.rv.in .arch .ahf{opacity:1}
+.demo{background:radial-gradient(420px circle at var(--mx,85%) var(--my,-30%),rgba(42,100,184,.08),transparent 60%),var(--paper)}
+.chart path.bar{transition:opacity .25s}.chart svg.hov path.bar:not(.on){opacity:.3}
+.tbl tbody tr{transition:opacity .5s ease,background .2s}.tbl tbody tr:hover td{background:color-mix(in srgb,var(--acc) 6%,var(--paper))}
+.kn div{cursor:default}.kn div:hover .n em{color:var(--s1);transition:color .3s}
+#totop{position:fixed;right:22px;bottom:22px;z-index:6;width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:var(--bg);color:var(--ink);display:grid;place-items:center;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .3s,transform .3s,background .2s}
+#totop.on{opacity:1;transform:none;pointer-events:auto}#totop:hover{background:var(--ink);color:var(--bg)}
+#totop svg{width:16px;height:16px;fill:currentColor}
+.copy.ok{background:var(--s1);border-color:var(--s1);color:#fff}
+@media (prefers-reduced-motion:reduce){.rv .arch *{stroke-dashoffset:0!important;opacity:1!important;transition:none!important}nav .sp{display:none}}
+
+/* graph-paper background */
+body{background-color:var(--bg);background-image:linear-gradient(rgba(120,100,70,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(120,100,70,.075) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
+
+.hero h1 .j{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-variation-settings:"opsz" 60;letter-spacing:-.01em}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap"><b>Typed Plans</b><a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#ablations">Ablations</a><a href="#data">Dataset</a><a href="#limits">Limitations</a><a href="#cite">Cite</a><a class="paper" href="https://arxiv.org/pdf/2612.17231">Paper</a></div><i class="sp" id="sp"></i></nav>
+
+<header class="hero"><div class="wrap hgrid"><div>
+  <div class="meta"><b>arXiv:2612.17231</b> &nbsp;·&nbsp; Preprint, December 2026</div>
+  <h1><span class="w" style="--i:0">Typed</span> <span class="w" style="--i:1">Plans,</span> <span class="w" style="--i:2">Lightweight</span> <span class="w" style="--i:3"><span class="j">J</span>udges</span></h1>
+  <p class="sub">Rethinking representation and verification in tool-calling agents</p>
+  <p class="authors"><span>Akshat Pandey<sup>*</sup></span>, <span>Aryan Jain<sup>*</sup></span>, <span>Sarwari Mallela<sup>*</sup></span>, <span>Kotiya Mohith Goud<sup>*</sup></span></p>
+  <p class="aff">International Institute of Information Technology, Hyderabad &nbsp;·&nbsp; <sup>*</sup>Equal contribution</p>
+  <div class="links">
+    <a class="pri" href="https://arxiv.org/pdf/2612.17231"><svg viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6zM13 3.5V9h5.5"/></svg>Paper (PDF)</a>
+    <a href="https://arxiv.org/abs/2612.17231"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM7 8h10v2H7zm0 4h10v2H7zm0 4h6v2H7z"/></svg>arXiv</a>
+    <span class="off" aria-disabled="true" title="Code release coming soon"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5 1.4-1.4L5.8 12l3.6-3.6zm8 0l-1.4 1.4 3.6 3.6-3.6 3.6L16 17l5-5z"/></svg>Code (soon)</span>
+    <a href="#cite"><svg viewBox="0 0 24 24"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>Cite</a>
+  </div>
+  </div>
+  <aside class="demo" aria-label="Interactive example of how JEV screens a plan">
+    <h4>What happens to a plan</h4>
+    <p class="u">Pick a plan. JEV screens it before anything runs.</p>
+    <ol class="dsteps" id="dsteps"></ol>
+    <div class="verdict" aria-live="polite">
+      <span class="k">JEV</span><span class="v" id="dv1"></span>
+      <span class="k">27B model</span><span class="v" id="dv2"></span>
+    </div>
+    <div class="tabs" role="tablist" id="dtabs"></div>
+    <div class="prog" aria-hidden="true"><i id="dprog"></i></div>
+    <p class="fine">Illustrative example of the pipeline's behaviour, not a measured run.</p>
+  </aside>
+</div></header>
+
+<div class="wrap teaser">
+<figure class="rv" style="margin:0">
+<div class="flabel"><b>Fig. 1</b>Architecture</div>
+<div class="arch scroll">
+<svg viewBox="0 0 1160 430" role="img" aria-label="Architecture: a Qwen3-4B planner writes a typed IR plan; JEV screens the plan before execution and each step after; a 27B editor and a 27B judge run only when JEV flags a problem.">
+<defs>
+ <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+ <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahf" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<text x="175" y="36" font-size="13" font-weight="700" class="m">CHEAP PATH · every task · 4B planner + decision-only verifier</text>
+<path class="ln" d="M175 48H1140" stroke-opacity=".25"/>
+<rect class="band" x="470" y="262" width="590" height="160" rx="14"/>
+<path id="mainp" d="M150 172H1000" fill="none"/>
+<circle class="pkt" r="4.5"><animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#mainp"/></animateMotion></circle>
+<circle class="pkt" r="4.5"><animateMotion dur="4.5s" begin="-2.25s" repeatCount="indefinite"><mpath href="#mainp"/></animateMotion></circle>
+<path id="fp1" d="M605 206V298" fill="none"/><path id="fp2" d="M940 206V298" fill="none"/>
+<circle class="pkt2" r="3.5"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#fp1"/></animateMotion></circle>
+<circle class="pkt2" r="3.5"><animateMotion dur="1.6s" begin="-0.8s" repeatCount="indefinite"><mpath href="#fp2"/></animateMotion></circle>
+<text x="1046" y="410" font-size="13" font-weight="700" class="dz" text-anchor="end">EXPENSIVE PATH · 27B · only when JEV flags (0.14 calls per task)</text>
+
+<rect class="box" x="10" y="120" width="135" height="104" rx="12"/>
+<text x="77" y="164" font-size="15" font-weight="700" text-anchor="middle">User request</text>
+<text x="77" y="186" font-size="13" text-anchor="middle" class="m">+ tool list</text>
+
+<rect class="box" x="175" y="120" width="140" height="104" rx="12"/>
+<text x="245" y="164" font-size="15" font-weight="700" text-anchor="middle">Planner</text>
+<text x="245" y="186" font-size="13" text-anchor="middle" class="m">Qwen3-4B</text>
+
+<rect class="plan" x="345" y="110" width="200" height="124" rx="12"/>
+<text x="361" y="136" font-size="14" font-weight="700">Typed IR plan</text>
+<text x="361" y="162" class="mono">s1 get_balance → float</text>
+<text x="361" y="182" class="mono">s2 less_than($s1) → bool</text>
+<text x="361" y="202" class="mono">s3 send_alert when $s2</text>
+<text x="361" y="221" class="mono dz">   safety: danger</text>
+
+<path class="jring" d="M605 138L643 172L605 206L567 172z"/><path class="jev" d="M605 138L643 172L605 206L567 172z"/>
+<text x="605" y="177" font-size="13" text-anchor="middle" class="jevt">JEV</text>
+<text x="605" y="128" font-size="12" text-anchor="middle" class="m">pre-check</text>
+
+<rect class="box" x="672" y="110" width="210" height="124" rx="12"/>
+<text x="688" y="136" font-size="14" font-weight="700">Wave executor</text>
+<text x="704" y="160" font-size="11" class="m" text-anchor="middle">wave 1</text><text x="777" y="160" font-size="11" class="m" text-anchor="middle">wave 2</text><text x="850" y="160" font-size="11" class="m" text-anchor="middle">wave 3</text>
+<rect class="wv" x="686" y="170" width="36" height="24" rx="6"/><text x="704" y="187" font-size="12" text-anchor="middle">s1</text>
+<rect class="wv" x="759" y="170" width="36" height="24" rx="6"/><text x="777" y="187" font-size="12" text-anchor="middle">s2</text>
+<rect class="wv" x="832" y="170" width="36" height="24" rx="6"/><text x="850" y="187" font-size="12" text-anchor="middle">s3</text>
+<rect class="wv" x="832" y="200" width="36" height="24" rx="6"/><text x="850" y="217" font-size="12" text-anchor="middle">s4</text>
+<path class="ln" d="M722 182H757" marker-end="url(#a)"/><path class="ln" d="M795 182H830" marker-end="url(#a)"/><path class="ln" d="M795 186Q812 212 830 212" marker-end="url(#a)"/>
+
+<path class="jring" d="M940 138L978 172L940 206L902 172z"/><path class="jev" d="M940 138L978 172L940 206L902 172z"/>
+<text x="940" y="177" font-size="13" text-anchor="middle" class="jevt">JEV</text>
+<text x="940" y="128" font-size="12" text-anchor="middle" class="m">per-step check</text>
+
+<rect class="box" x="1005" y="120" width="140" height="104" rx="12"/>
+<text x="1075" y="164" font-size="15" font-weight="700" text-anchor="middle">Answer</text>
+<text x="1075" y="186" font-size="13" text-anchor="middle" class="m">tool outputs</text>
+
+<path class="ln" d="M145 172H173" marker-end="url(#a)"/>
+<path class="ln" d="M315 172H343" marker-end="url(#a)"/>
+<path class="ln" d="M545 172H565" marker-end="url(#a)"/>
+<path class="ln" d="M643 172H670" marker-end="url(#a)"/><text x="656" y="164" font-size="11" text-anchor="middle" class="m">okay</text>
+<path class="ln" d="M882 172H900" marker-end="url(#a)"/>
+<path class="ln" d="M978 172H1003" marker-end="url(#a)"/><text x="991" y="164" font-size="11" text-anchor="middle" class="m">okay</text>
+
+<rect class="big" x="505" y="300" width="200" height="72" rx="12"/>
+<text x="605" y="330" font-size="15" font-weight="700" text-anchor="middle">27B editor</text>
+<text x="605" y="351" font-size="12.5" text-anchor="middle" class="m">repairs the plan, at most twice</text>
+<path class="ln f" d="M605 206V298" marker-end="url(#af)"/><text x="613" y="262" font-size="12" class="dz">flagged</text>
+<path class="ln f" d="M505 336H445V236" marker-end="url(#af)"/><text x="452" y="290" font-size="12" class="dz">corrected plan</text>
+
+<rect class="big" x="840" y="300" width="200" height="72" rx="12"/>
+<text x="940" y="330" font-size="15" font-weight="700" text-anchor="middle">27B judge</text>
+<text x="940" y="351" font-size="12.5" text-anchor="middle" class="m">repair · retry · false alarm · abort</text>
+<path class="ln f" d="M940 206V298" marker-end="url(#af)"/><text x="948" y="262" font-size="12" class="dz">flagged</text>
+<path class="ln f" d="M840 336H777V236" marker-end="url(#af)"/><text x="784" y="290" font-size="12" class="dz">re-run patched steps</text>
+</svg>
+</div>
+<figcaption>A 4B planner writes a typed plan, and a decision-only verifier (JEV) screens it before execution and checks each step after it. The 27B editor and judge sit off the main path and run only for what JEV flags.</figcaption>
+</figure>
+
+<div class="kn rvx" role="list">
+  <div role="listitem"><div class="n"><em><span class="cnt" data-v="9.5" data-f="1">9.5</span>×</em></div><span class="c">fewer big-model reviewer calls on BFCL Non-Live: 0.14 per task, against 1.33.</span></div>
+  <div role="listitem"><div class="n"><span class="cnt" data-v="11.7" data-f="1">11.7</span><small>%</small> → <em><span class="cnt" data-v="0.6" data-f="1" data-from="11.7">0.6</span></em><small>%</small></div><span class="c">correct plans broken by review, from the always-on reviewer to ours.</span></div>
+  <div role="listitem"><div class="n"><em><span class="cnt" data-v="91.2" data-f="1">91.2</span></em><small>vs 91.8</small></div><span class="c">relevance with a 4B planner, against GPT-4o with an o3-mini reviewer.</span></div>
+  <div role="listitem"><div class="n"><em><span class="cnt" data-v="62.3" data-f="1">62.3</span></em><small>vs 55.8</small></div><span class="c">average τ²-bench pass rate with LoRA and OpenJev, against the reviewer system.</span></div>
+</div>
+</div>
+
+<section id="overview"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 1</span><h2>Overview</h2></div>
+  <div class="body">
+    <p class="lede">Tool-calling agents usually get safer by adding a large reviewer that checks every call. That is expensive, and an LLM reviewer can hallucinate: it may approve a wrong plan or break a correct one.</p>
+    <p>We ask whether the plan's <em>representation</em> can make verification cheap. A Qwen3-4B planner writes a typed intermediate representation (IR) with explicit data references, return types and a safe/danger tag. JEV, a decision-only verifier that returns label probabilities and is applied with a fixed threshold, screens the plan before execution and each step after it. A 27B editor and judge run only when JEV flags a problem.</p>
+    <p>On BFCL Non-Live, the 4B planner matches the reviewer system (91.2 vs. 91.8 relevance) with 9.5× fewer reviewer calls, 19× less harm (0.6% vs. 11.7%) and a 2.9× higher help:harm ratio (9.1:1 vs. 3.1:1). LoRA tuning raises relevance to 94.9, and typed IR is broken less by the reviewer than a graph plan (help:harm 9.1:1 vs. 3.7:1). The pattern holds on TaskBench and τ²-bench.</p>
+  </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 2</span><h2>Method</h2></div>
+  <div class="body">
+  <p class="lede">The plan is written in a typed form that a small verifier can screen in one pass, so the large model is needed only for the plans and steps it flags.</p>
+  <div class="mgrid">
+    <div>
+      <h3><span class="num">2.1</span>A typed IR step</h3>
+      <div class="scroll"><table>
+        <thead><tr><th class="name">Field</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td class="name"><code>id</code>, <code>tool</code></td><td>Step name and the tool to call</td></tr>
+          <tr><td class="name"><code>args</code></td><td>Literals, or <code>$ref</code> references to earlier outputs</td></tr>
+          <tr><td class="name"><code>after</code></td><td>Steps that must finish first</td></tr>
+          <tr><td class="name"><code>returns</code></td><td>Declared return type</td></tr>
+          <tr><td class="name"><code>when</code></td><td>Optional condition for running</td></tr>
+          <tr><td class="name"><code>safety</code></td><td><code>safe</code> or <code>danger</code></td></tr>
+        </tbody>
+      </table></div>
+      <h3><span class="num">2.2</span>Two checks</h3>
+      <ol class="steps">
+        <li><b>Before execution.</b> JEV flags the plan if 1 − P(okay) ≥ 0.5, and structural checks catch dangling references and cycles. A 27B editor repairs a flagged plan, at most twice.</li>
+        <li><b>After each wave.</b> JEV labels every step's output Okay, Error or NeedsFormatChange. Only flagged steps reach the 27B judge, which can repair, retry, call a false alarm or abort. Patched steps re-run, with earlier outputs served from a per-task cache.</li>
+      </ol>
+    </div>
+    <div>
+      <h3><span class="num">2.3</span>The same plan, three ways</h3>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="codebox" role="tabpanel"><pre id="view"></pre></div>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+  </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 3</span><h2>Results</h2></div>
+  <div class="body">
+  <p class="lede">On BFCL Non-Live, the 4B planner with JEV stays within 0.6 points of a GPT-4o system reviewed by o3-mini, while calling the large model about once every seven tasks.</p>
+
+  <h3><span class="num">3.1</span>Accuracy at a fraction of the review cost</h3>
+  <div class="row2">
+    <figure class="rv" style="margin-top:8px">
+<div class="flabel"><b>Fig. 2</b>Accuracy against review cost</div>
+      <div class="legend" id="lg-sc"></div>
+      <div class="chart" id="sc"></div>
+      <figcaption>BFCL Non-Live relevance against big-model reviewer calls per task. Up and to the left is better.</figcaption>
+    </figure>
+    <figure class="rv" style="margin-top:8px">
+<div class="flabel"><b>Fig. 3</b>Cost and harm on BFCL Non-Live</div>
+      <div class="panels" id="panels"></div>
+      <figcaption>"Harm" is the share of tasks where review broke a plan that was already correct.</figcaption>
+    </figure>
+  </div>
+
+  <h3><span class="num">3.2</span>BFCL v3</h3>
+  <p class="small" style="margin:-4px 0 10px"><b style="color:var(--ink)">Table 1.</b> Relevance accuracy, irrelevance detection, help:harm ratio of the reviewer, and big-model calls per task. Best per column in bold and underlined.</p>
+  <div class="scroll tblw rvx"><table class="tbl">
+    <thead>
+      <tr><th></th><th class="grp" colspan="4"><span>Non-Live</span></th><th class="grp" colspan="4"><span>Live</span></th></tr>
+      <tr><th class="name">System</th><th>Acc.</th><th>Irrel.</th><th>Help:harm</th><th>Calls</th><th>Acc.</th><th>Irrel.</th><th>Help:harm</th><th>Calls</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="name">GPT-4o, no reviewer</td><td>90.9</td><td>84.9</td><td>–</td><td>–</td><td>79.2</td><td>77.6</td><td>–</td><td>–</td></tr>
+      <tr><td class="name">GPT-4o + o3-mini reviewer</td><td>91.8</td><td class="best">91.0</td><td>3.1:1</td><td>1.33</td><td>79.6</td><td>80.8</td><td>–</td><td>1.33</td></tr>
+      <tr class="us sep"><td class="name">Ours: 4B + JEV</td><td>91.2</td><td>89.6</td><td class="best">9.1:1</td><td>0.14</td><td>78.5</td><td class="best">86.2</td><td class="best">18.6:1</td><td>0.50</td></tr>
+      <tr class="us"><td class="name">Ours: 4B + LoRA, OpenJev</td><td class="best">94.9</td><td>88.3</td><td>3.2:1</td><td class="best">0.10</td><td class="best">81.7</td><td>85.4</td><td>5.9:1</td><td class="best">0.37</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small" style="margin-top:8px">Reviewer-system numbers are taken from the Reinforced Agent paper.</p>
+
+  <h3><span class="num">3.3</span>Multi-step planning</h3>
+  <figure class="rv" style="margin-top:8px">
+<div class="flabel"><b>Fig. 4</b>TaskBench and UltraTool</div>
+    <div class="legend" id="lg-tb"></div>
+    <div class="chart" id="tb"></div>
+    <figcaption>Plan accuracy by benchmark. Our planners lead on three of four; on TaskBench DailyLife, GPT-4o with GNNVerifier stays ahead.</figcaption>
+    <details><summary>Show data</summary><div class="scroll" id="tb-t"></div></details>
+  </figure>
+
+  <h3><span class="num">3.4</span>Multi-turn agents</h3>
+  <figure class="rv" style="margin-top:8px">
+<div class="flabel"><b>Fig. 5</b>τ²-bench</div>
+    <div class="legend" id="lg-tau"></div>
+    <div class="chart" id="tau"></div>
+    <figcaption>Pass rate by domain. With LoRA and OpenJev, our 27B pipeline has the best average (62.3); on telecom, the reviewer system stays ahead.</figcaption>
+    <details><summary>Show data</summary><div class="scroll" id="tau-t"></div></details>
+  </figure>
+  </div>
+</div></section>
+
+<section id="ablations"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 4</span><h2>Ablations</h2></div>
+  <div class="body">
+  <div class="row2">
+    <figure class="rv" style="margin-top:4px">
+<div class="flabel"><b>Fig. 6</b>Typed IR against graph plans</div>
+      <div class="panels" id="irg"></div>
+      <figcaption>In the same pipeline, the reviewer breaks typed plans less often than graph plans of the same tasks.</figcaption>
+    </figure>
+    <figure class="rv" style="margin-top:4px">
+<div class="flabel"><b>Fig. 7</b>LoRA fine-tuning of the 4B planner</div>
+      <div class="chart" id="lora"></div>
+      <figcaption>Accuracy gain for the planner alone after one epoch on our dataset. In the full pipeline, BFCL Non-Live reaches 94.9, though the reviewer then helps less (2.1% of tasks, from 6.0%).</figcaption>
+      <details><summary>Show data</summary><div class="scroll" id="lora-t"></div></details>
+    </figure>
+  </div>
+  </div>
+</div></section>
+
+<section id="data"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 5</span><h2>A 19,827-plan dataset</h2></div>
+  <div class="body">
+  <p class="lede">We convert public tool-use data into typed IR plans, have Qwen3.8-27B grade each on a 1–5 scale, and keep plans scoring 4 or higher.</p>
+  <div class="stackbar rv" role="img" aria-label="12,809 gold-target plans and 7,018 self-target plans">
+    <div style="flex:12809;background:var(--s1)">12,809 gold-target</div>
+    <div style="flex:7018;background:var(--s2)">7,018 self-target</div>
+  </div>
+  <p class="small">LoRA: rank 16, alpha 32, dropout 0.05, one epoch, loss on the IR plan only.</p>
+  <div class="chips"><span>xLAM / APIGen</span><span>ToolACE</span><span>Hermes</span><span>Seal-Tools</span><span>ToolBench</span><span>ToolHop</span><span>GSM8K chains</span><span>SGD</span><span>ABCD</span></div>
+  </div>
+</div></section>
+
+<section id="limits"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 6</span><h2>Limitations</h2></div>
+  <div class="body">
+  <ul class="lim rvx">
+    <li>Most runs are single trials, and some comparisons are not like-for-like, including baseline numbers taken from earlier work.</li>
+    <li>The benchmarks are short and mostly chain-shaped, so long chains, danger steps and planted errors are rarely tested.</li>
+    <li>JEV's whole-plan verdict is near chance on τ² write plans (AUC 0.43 to 0.57), and it raises many false alarms on TaskBench multi-step plans.</li>
+    <li>The 27B editor sometimes breaks correct plans, causing 0.6 to 1.5% harm on BFCL.</li>
+    <li>On UltraTool, 12 to 13 tasks crash for the 27B model because of its 16k context limit.</li>
+    <li>Only open models were used in our pipeline.</li>
+  </ul>
+  </div>
+</div></section>
+
+<section id="cite"><div class="wrap">
+  <div class="sh rvx"><span class="no">§ 7</span><h2>Citation</h2></div>
+  <div class="body cite">
+    <button class="copy" id="copy" type="button">Copy</button>
+<pre id="bib">@misc{pandey2026typed,
+  title         = {Typed Plans, Lightweight Judges: Rethinking Representation
+                   and Verification in Tool-Calling Agents},
+  author        = {Akshat Pandey and Aryan Jain and Sarwari Mallela and Mohith Kotiya},
+  year          = {2026},
+  eprint        = {2612.17231},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2612.17231}
+}</pre>
+  </div>
+</div></section>
+
+<footer><div class="wrap"><span>International Institute of Information Technology, Hyderabad</span><span><a href="https://arxiv.org/abs/2612.17231">arXiv:2612.17231</a></span></div></footer>
+<div id="tip" role="status"></div>
+<button id="totop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 5l7 7-1.4 1.4L13 8.8V20h-2V8.8l-4.6 4.6L5 12z"/></svg></button>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const typeIt=(()=>{let tw;return (el,s)=>{clearInterval(tw);if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=s;return}let i=0;const n=Math.max(2,Math.ceil(s.length/45));tw=setInterval(()=>{i+=n;el.textContent=s.slice(0,i);if(i>=s.length)clearInterval(tw)},16)}})();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* tabs */
+const views=[
+ {k:'ir',label:'Typed IR',code:`[
+  {"id":"s1","tool":"get_balance",
+   "args":{"account":"acct_42"},
+   "returns":"float","safety":"safe"},
+  {"id":"s2","tool":"less_than",
+   "args":{"a":"$s1","b":100},
+   "after":["s1"],"returns":"bool","safety":"safe"},
+  {"id":"s3","tool":"send_alert",
+   "args":{"user":"u_7","balance":"$s1"},
+   "after":["s2"],"when":"$s2 == true",
+   "returns":"status","safety":"danger"},
+  {"id":"s4","tool":"send_confirmation",
+   "args":{"user":"u_7"},"after":["s2"],
+   "when":"$s2 == false","returns":"status","safety":"safe"}
+]`,note:'<b>What the verifier can check.</b> Every argument is a literal or a <code>$ref</code> to an earlier step, every step declares its return type, and the step that contacts the user is tagged <code>danger</code>.'},
+ {k:'graph',label:'Graph',code:`nodes:
+  get_balance(account=acct_42)
+  less_than(a, 100)
+  send_alert(user=u_7)
+  send_confirmation(user=u_7)
+edges:
+  get_balance -> less_than
+  less_than   -> send_alert         [if true]
+  less_than   -> send_confirmation  [if false]`,note:'<b>Order, but not meaning.</b> Dependencies survive, but data flow and types are implicit and nothing marks the risky step. The reviewer broke graph plans more often (help:harm 3.7:1, against 9.1:1).'},
+ {k:'text',label:'Free text',code:`First, look up the balance of account acct_42.
+Then check whether it is below 100.
+If it is, send the user an alert with the balance.
+Otherwise, send them a confirmation.`,note:'<b>Easy to write, hard to check.</b> A reviewer must infer which value feeds which call and what each step returns, which is where an LLM reviewer can hallucinate.'}
+];
+const tabs=$('tabs');
+tabs.innerHTML=views.map((v,i)=>`<button role="tab" id="tab-${v.k}" aria-selected="${i===0}">${v.label}</button>`).join('');
+const show=k=>{const v=views.find(x=>x.k===k);typeIt($('view'),v.code);$('note').innerHTML=v.note;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.id==='tab-'+k))};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.id.slice(4))});
+tabs.addEventListener('keydown',e=>{if(!/Arrow(Left|Right)/.test(e.key))return;const i=views.findIndex(v=>tabs.querySelector('[aria-selected=true]').id==='tab-'+v.k);const n=(i+(e.key==='ArrowRight'?1:views.length-1))%views.length;show(views[n].k);$('tab-'+views[n].k).focus()});
+show('ir');
+
+/* tooltip */
+const tip=$('tip');
+const tipOn=(el,html)=>{const m=e=>{tip.innerHTML=html;tip.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY-tip.offsetHeight-12)+'px'};el.addEventListener('pointermove',m);el.addEventListener('pointerenter',m);el.addEventListener('pointerleave',()=>tip.style.opacity=0)};
+
+const legend=(id,series)=>{$(id).innerHTML=series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('')};
+const table=(id,cats,series,f=v=>v)=>{$(id).innerHTML=`<table class="tbl"><thead><tr><th class="name">Series</th>${cats.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${series.map(s=>`<tr><td class="name">${esc(s.n)}</td>${s.v.map(v=>`<td>${v==null?'–':f(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`};
+const el=(tag,attrs,parent)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);parent&&parent.appendChild(n);return n};
+const topRound=(x,y,w,h,r)=>{r=Math.min(r,w/2,h);return `M${x} ${y+h}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h}Z`};
+
+const watch=(host,draw)=>{let w=-1,raf=0;draw();w=host.clientWidth;if(!('ResizeObserver' in window))return;new ResizeObserver(es=>{const nw=Math.round(es[0].contentRect.width);if(nw===w)return;w=nw;cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}).observe(host)};
+/* grouped vertical bars */
+const grouped=(id,cats,series,o)=>{
+ const host=$(id);
+ const draw=()=>{
+  host.innerHTML='';const W=host.clientWidth,H=o.h||300,m={l:38,r:8,t:18,b:30};
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':o.label},host);
+  const iw=W-m.l-m.r,ih=H-m.t-m.b,y=v=>m.t+ih-(v-o.min)/(o.max-o.min)*ih;
+  for(let t=o.min;t<=o.max;t+=o.step){el('line',{x1:m.l,x2:W-m.r,y1:y(t),y2:y(t),class:'grid'},svg);el('text',{x:m.l-8,y:y(t)+4,'text-anchor':'end'},svg).textContent=t}
+  const band=iw/cats.length,gap=3,bw=Math.min(30,(band*.62-gap*(series.length-1))/series.length),inner=bw*series.length+gap*(series.length-1);
+  cats.forEach((c,ci)=>{
+   const x0=m.l+ci*band+(band-inner)/2;
+   el('text',{x:m.l+ci*band+band/2,y:H-8,'text-anchor':'middle',style:'font-weight:600;fill:var(--ink)'},svg).textContent=c;
+   series.forEach((s,si)=>{const v=s.v[ci];if(v==null)return;const x=x0+si*(bw+gap),yy=y(v);
+    const bar=el('path',{d:topRound(x,yy,bw,y(o.min)-yy,4),class:'bar',style:`fill:${s.c};--d:${(ci*.12+si*.06).toFixed(2)}s`},svg);
+    if(bw>=22)el('text',{x:x+bw/2,y:yy-5,'text-anchor':'middle',class:'vl',style:`font-size:11px;--d:${(ci*.12+si*.06).toFixed(2)}s`},svg).textContent=v.toFixed(1);
+    const hit=el('rect',{x,y:m.t,width:bw+gap,height:ih,class:'hit'},svg);tipOn(hit,`<b>${esc(s.n)}</b><br>${esc(c)}: ${v.toFixed(1)}${o.unit||''}`);hit.addEventListener('pointerenter',()=>{svg.classList.add('hov');bar.classList.add('on')});hit.addEventListener('pointerleave',()=>{svg.classList.remove('hov');bar.classList.remove('on')});
+   });
+  });
+ };
+ watch(host,draw);
+};
+
+/* scatter */
+const scatter=()=>{
+ const host=$('sc');
+ const pts=[
+  {n:'GPT-4o, no reviewer',x:0,y:90.9,c:'var(--g1)',dx:12,dy:16,a:'start'},
+  {n:'GPT-4o + o3-mini reviewer',x:1.33,y:91.8,c:'var(--g2)',dx:-12,dy:-12,a:'end'},
+  {n:'Ours: 4B + JEV',x:0.14,y:91.2,c:'var(--s1)',dx:14,dy:-10,a:'start'},
+  {n:'Ours: 4B + LoRA, OpenJev',x:0.10,y:94.9,c:'var(--s2)',dx:14,dy:4,a:'start'}
+ ];
+ legend('lg-sc',pts.map(p=>({n:p.n,c:p.c})));
+ const draw=()=>{
+  host.innerHTML='';const W=host.clientWidth,H=320,m={l:44,r:16,t:14,b:44};
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':'Scatter of BFCL Non-Live accuracy against reviewer calls per task'},host);
+  const X=v=>m.l+v/1.5*(W-m.l-m.r),Y=v=>m.t+(96-v)/(96-90)*(H-m.t-m.b);
+  for(let t=90;t<=96;t+=1){el('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),class:'grid'},svg);el('text',{x:m.l-8,y:Y(t)+4,'text-anchor':'end'},svg).textContent=t}
+  [0,.5,1,1.5].forEach(t=>el('text',{x:X(t),y:H-m.b+18,'text-anchor':'middle'},svg).textContent=t);
+  el('text',{x:(m.l+W-m.r)/2,y:H-6,'text-anchor':'middle',style:'fill:var(--ink);font-weight:600'},svg).textContent='Big-model reviewer calls per task';
+  el('text',{x:12,y:m.t+(H-m.t-m.b)/2,transform:`rotate(-90 12 ${m.t+(H-m.t-m.b)/2})`,'text-anchor':'middle',style:'fill:var(--ink);font-weight:600'},svg).textContent='Relevance (%)';
+  pts.forEach((p,pi)=>{const cx=X(p.x),cy=Y(p.y);
+   el('circle',{cx,cy,r:8,class:'pt',style:`fill:${p.c};stroke:var(--bg);stroke-width:2;--d:${(pi*.18).toFixed(2)}s`},svg);
+   const short=W<520?p.n.replace('GPT-4o + o3-mini reviewer','Reviewer').replace('GPT-4o, no reviewer','No reviewer').replace('Ours: ',''):p.n;
+   el('text',{x:cx+p.dx,y:cy+p.dy,'text-anchor':p.a,class:'vl',style:`--d:${(pi*.18).toFixed(2)}s`},svg).textContent=`${short} · ${p.y}`;
+   const hit=el('circle',{cx,cy,r:18,class:'hit'},svg);tipOn(hit,`<b>${esc(p.n)}</b><br>Relevance ${p.y} · ${p.x.toFixed(2)} calls/task`)});
+ };
+ watch(host,draw);
+};
+
+/* horizontal bar panels */
+const panels=(id,list)=>{$(id).innerHTML=list.map(p=>`<div class="pn"><h4>${esc(p.t)}</h4><div class="u">${esc(p.u)}</div>${p.rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="t"><div class="f" style="width:${Math.max(1.5,r[1]/p.max*100)}%;background:${r[3]}"></div></div><b>${esc(r[2])}</b></div>`).join('')}</div>`).join('')};
+
+scatter();
+panels('panels',[
+ {t:'Reviewer calls per task',u:'Lower is better',max:1.4,rows:[['Always-on reviewer',1.33,'1.33','var(--g2)'],['Ours: 4B + JEV',0.14,'0.14','var(--s1)']]},
+ {t:'Correct plans broken by review',u:'Lower is better',max:12,rows:[['Always-on reviewer',11.7,'11.7%','var(--g2)'],['Ours: 4B + JEV',0.6,'0.6%','var(--s1)']]},
+ {t:'Help to harm ratio',u:'Higher is better',max:10,rows:[['Always-on reviewer',3.1,'3.1:1','var(--g2)'],['Ours: 4B + JEV',9.1,'9.1:1','var(--s1)']]}
+]);
+
+const tbC=['HuggingFace','Multimedia','DailyLife','UltraTool'];
+const tbS=[{n:'GPT-4o + GNNVerifier',c:'var(--g2)',v:[43.8,58.6,78.8,42.8]},{n:'Ours: 4B + JEV',c:'var(--s1)',v:[51.4,64.2,58.2,49.2]},{n:'Ours: 27B + JEV (LoRA on TaskBench HF, MM)',c:'var(--s2)',v:[55.0,66.8,68.2,52.0]}];
+legend('lg-tb',tbS);grouped('tb',tbC,tbS,{min:0,max:100,step:20,unit:'%',label:'Grouped bar chart of plan accuracy on TaskBench and UltraTool'});table('tb-t',tbC,tbS,v=>v.toFixed(1));
+
+const tauC=['Airline','Retail','Telecom','Average'];
+const tauS=[{n:'GPT-4o base',c:'var(--g1)',v:[42.0,62.9,41.2,48.7]},{n:'GPT-4o + reviewer',c:'var(--g2)',v:[40.7,62.6,64.0,55.8]},{n:'Ours: 27B + JEV',c:'var(--s1)',v:[49.3,64.9,50.0,54.7]},{n:'Ours: 27B + LoRA, OpenJev',c:'var(--s2)',v:[61.3,66.1,59.6,62.3]}];
+legend('lg-tau',tauS);grouped('tau',tauC,tauS,{min:0,max:80,step:20,unit:'%',label:'Grouped bar chart of tau2-bench pass rate by domain'});table('tau-t',tauC,tauS,v=>v.toFixed(1));
+
+panels('irg',[
+ {t:'Help to harm ratio',u:'BFCL Non-Live · higher is better',max:10,rows:[['Graph plan',3.7,'3.7:1','var(--g2)'],['Typed IR',9.1,'9.1:1','var(--s1)']]},
+ {t:'Correct plans broken by review',u:'BFCL Non-Live · lower is better',max:1.6,rows:[['Graph plan',1.4,'1.4%','var(--g2)'],['Typed IR',0.6,'0.6%','var(--s1)']]}
+]);
+
+/* LoRA gains: horizontal SVG-free bars */
+const lora=[['TaskBench DailyLife',14.6],['TaskBench Multimedia',12.6],['BFCL Live',11.0],['TaskBench HuggingFace',6.0],['BFCL Non-Live',4.8]];
+$('lora').innerHTML=`<div class="pn"><h4>Gain from LoRA, planner alone</h4><div class="u">Accuracy points added</div>${lora.map(r=>`<div class="hb"><span>${r[0]}</span><div class="t"><div class="f" style="width:${r[1]/16*100}%;background:var(--s2)"></div></div><b>+${r[1].toFixed(1)}</b></div>`).join('')}</div>`;
+table('lora-t',['Gain (points)'],lora.map(r=>({n:r[0],v:[r[1]]})),v=>'+'+v.toFixed(1));
+
+const copy=$('copy');
+copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bib').textContent);copy.textContent='Copied';copy.classList.add('ok')}catch(e){copy.textContent='Select and copy'}setTimeout(()=>{copy.textContent='Copy';copy.classList.remove('ok')},1800)});
+
+/* hero demo */
+const plans=[
+ {k:'ok',label:'Correct plan',bad:-1,v1:'<b>okay</b>the plan runs as written',v2:'<b>0 calls</b>not needed'},
+ {k:'ref',label:'Broken reference',bad:2,swap:['$s1','$s9'],tg:'no such step',v1:'<b>flagged</b>$s9 points to a step that does not exist',v2:'<b>editor</b>repairs the plan, then it runs'},
+ {k:'dz',label:'Unsafe step',bad:2,swap:['when $s2','always'],tg:'danger, no guard',v1:'<b>flagged</b>a danger step runs without its condition',v2:'<b>editor</b>restores the guard before anything runs'}
+];
+const base=[
+ ['s1','get_balance(<span class="ref">acct_42</span>) → float','safe'],
+ ['s2','less_than(<span class="ref">$s1</span>, 100) → bool','safe'],
+ ['s3','send_alert(u_7, <span class="ref">$s1</span>) when <span class="ref">$s2</span>','<span class="dz">danger</span>']
+];
+const dt=$('dtabs');
+dt.innerHTML=plans.map((p,i)=>`<button role="tab" id="dt-${p.k}" aria-selected="${i===0}">${p.label}</button>`).join('');
+const dshow=k=>{const p=plans.find(x=>x.k===k);
+ $('dsteps').innerHTML=base.map((r,i)=>{let code=r[1];if(i===p.bad&&p.k==='ref')code=code.replace('<span class="ref">$s1</span>','<span class="dz">$s9</span>');if(i===p.bad&&p.k==='dz')code=code.replace(' when <span class="ref">$s2</span>','');return `<li style="--i:${i}" class="${i===p.bad?'bad':''}"><span class="id">${r[0]}</span><span>${code}</span><span class="tg">${i===p.bad?p.tg:r[2]}</span></li>`}).join('');
+ $('dv1').innerHTML=p.v1;$('dv2').innerHTML=p.v2;['dv1','dv2'].forEach(id=>{const e=$(id);e.style.animation='none';e.offsetWidth;e.style.animation=''});
+ dt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.id==='dt-'+k))};
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;let auto=!RM,di=0,dtimer;
+const prog=$('dprog');
+const tick=()=>{if(!auto)return;prog.classList.remove('run');prog.offsetWidth;prog.classList.add('run');dtimer=setTimeout(()=>{di=(di+1)%plans.length;dshow(plans[di].k);tick()},4000)};
+dt.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;auto=false;clearTimeout(dtimer);prog.classList.remove('run');prog.parentElement.style.visibility='hidden';di=plans.findIndex(p=>'dt-'+p.k===b.id);dshow(b.id.slice(3))});
+dshow('ok');if(auto)setTimeout(tick,1600);else prog.parentElement.style.visibility='hidden';
+
+/* scroll reveal + nav highlight */
+const rv=document.querySelectorAll('.rv');
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting||e.boundingClientRect.top<0){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});rv.forEach(x=>io.observe(x));
+ const links=[...document.querySelectorAll('nav a[href^="#"]')];const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});document.querySelectorAll('section[id]').forEach(s=>so.observe(s))}
+else rv.forEach(x=>x.classList.add('in'));
+const RM2=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const count=el=>{const v=+el.dataset.v,from=+(el.dataset.from||0),f=+el.dataset.f,t0=performance.now(),D=1400;const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);el.textContent=(from+(v-from)*e).toFixed(f);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+const rx=document.querySelectorAll('.rvx');
+if('IntersectionObserver' in window&&!RM2){const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting||e.boundingClientRect.top<0){e.target.classList.add('in');e.target.querySelectorAll('.cnt').forEach(count);io2.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});rx.forEach(x=>io2.observe(x))}else rx.forEach(x=>x.classList.add('in'));
+const nv=document.querySelector('nav'),sp=$('sp'),tt=$('totop');
+const onScroll=()=>{nv.classList.toggle('sc',scrollY>8);const h=document.documentElement.scrollHeight-innerHeight;sp.style.transform=`scaleX(${h>0?Math.min(1,scrollY/h):0})`;tt.classList.toggle('on',scrollY>1100)};
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+tt.addEventListener('click',()=>scrollTo({top:0,behavior:RM2?'auto':'smooth'}));
+const dm=document.querySelector('.demo');dm&&dm.addEventListener('pointermove',e=>{const r=dm.getBoundingClientRect();dm.style.setProperty('--mx',(e.clientX-r.left)+'px');dm.style.setProperty('--my',(e.clientY-r.top)+'px')});
+}
+</script>
+</body>
+</html>
+
